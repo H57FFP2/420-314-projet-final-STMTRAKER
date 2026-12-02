@@ -198,28 +198,32 @@ stateDiagram-v2
 
 **Dépôt GitHub, données STM, affichage et machine à états**
 
-- Création et configuration du dépôt (`README.md`, dossiers `src/` et `docs/`)
-- Filtrage des données GTFS de la STM et lecture des horaires sur l'ESP32
-- Saisie et validation du numéro d'arrêt dans le terminal
-- **DEL RGB** (sortie numérique) : couleur selon le mode
-- Intégration de l'**écran I2C** et des écrans (saisie, sélection, suivi, erreur)
-- Machine à états et gestion des erreurs (fichier de données absent, arrêt invalide)
+- ✅ Création et configuration du dépôt (`README.md`, dossiers `src/` et `docs/`)
+- ✅ Filtrage des données GTFS de la STM (`outils/filtrer_gtfs.py`)
+- ✅ Saisie et validation du numéro d'arrêt dans le terminal
+- ✅ **DEL RGB** (sortie numérique) : test des couleurs
+- 🟡 Lecture des données sur l'ESP32 (arrêts faits, horaires au livrable 3)
+- ⏳ Intégration de l'**écran I2C** et des écrans (saisie, sélection, suivi, erreur)
+- ⏳ Machine à états et gestion des erreurs (fichier de données absent, arrêt invalide)
 
 </td>
 <td valign="top">
 
 **Câblage, entrées, DEL et maquette**
 
-- Raccordement des composants selon le plan des broches (3,3 V)
-- Lecture et filtrage du **potentiomètre** (défilement avant / arrière)
-- **Bouton** : anti-rebond, appui simple vs double appui rapide
-- Commande de la **DEL en PWM** selon le temps restant
-- Fabrication du **boîtier** (écran en façade, pose sur table ou au mur)
-- Tests sur le montage
+- 🟡 Raccordement des composants selon le plan des broches (3,3 V)
+- ✅ Documentation du composant nouveau (`docs/composant-oled.md`)
+- ✅ Lecture et filtrage du **potentiomètre** (défilement avant / arrière)
+- ✅ **Bouton** : anti-rebond, appui simple vs double appui rapide
+- 🟡 Commande de la **DEL en PWM** (testée, liaison au temps restant au livrable 3)
+- ⏳ Fabrication du **boîtier** (écran en façade, pose sur table ou au mur)
+- 🟡 Tests sur le montage
 
 </td>
 </tr>
 </table>
+
+> ✅ Fait · 🟡 En cours · ⏳ À faire
 
 ---
 
