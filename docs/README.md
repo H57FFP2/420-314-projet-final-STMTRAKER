@@ -2,7 +2,7 @@
 
 # 🚌 STM Tracker — Afficheur de prochain passage
 
-**Livrable 1 — Choix de projet et plan de projet**
+**Livrable 2 — Prototype des entrées et sorties**
 
 ![Cours](https://img.shields.io/badge/Cours-420--314-0072CE?style=for-the-badge)
 ![Plateforme](https://img.shields.io/badge/Arduino-Nano%20ESP32-00979D?style=for-the-badge&logo=arduino&logoColor=white)
@@ -23,6 +23,7 @@
 4. [Attribution préliminaire des broches](#4--attribution-préliminaire-des-broches)
 5. [Répartition initiale du travail](#5--répartition-initiale-du-travail)
 6. [Utilisation de l'IA](#6--utilisation-de-lia)
+7. [Données de la STM et tests du livrable 2](#7--données-de-la-stm-et-tests-du-livrable-2)
 
 ---
 
@@ -36,7 +37,7 @@
 
 Un **petit boîtier** contenant l'Arduino, avec l'écran qui ressort sur la face avant. On peut le poser sur une table de chevet, le fixer au mur à l'entrée de la maison ou dans tout autre endroit pratique.
 
-Le boîtier récupère par **WiFi** les prochains passages de la **STM** pour un arrêt choisi, et les affiche à l'écran.
+Le boîtier contient les horaires de la **STM** (données ouvertes GTFS, filtrées pour nos arrêts) et affiche le prochain passage du bus choisi.
 
 ### Fonctionnement pas à pas
 
@@ -54,9 +55,9 @@ Le boîtier récupère par **WiFi** les prochains passages de la **STM** pour un
 | Mode | Description |
 | :--- | :--- |
 | 📝 **Saisie de l'arrêt** | Attend le numéro de l'arrêt dans le terminal. L'écran affiche *« Entrez l'arrêt »* |
-| 🔄 **Sélection du bus** | Le potentiomètre fait défiler les lignes de l'arrêt. DEL éteinte |
-| ⏱️ **Suivi** | Affiche le temps restant, mis à jour régulièrement (non bloquant, `ticks_ms()`). DEL en PWM selon le temps restant |
-| ⚠️ **Erreur** | Arrêt invalide, WiFi perdu, réponse de la STM absente ou lecture du potentiomètre hors plage : message clair à l'écran, nouvel essai automatique ou retour à la saisie, sans planter |
+| 🔄 **Sélection du bus** | Le potentiomètre fait défiler les lignes de l'arrêt. DEL blanche éteinte, DEL RGB **bleue** |
+| ⏱️ **Suivi** | Affiche le temps restant, mis à jour régulièrement (non bloquant, `ticks_ms()`). DEL blanche en PWM selon le temps restant, DEL RGB **verte** |
+| ⚠️ **Erreur** | Arrêt invalide, fichier d'horaires absent ou illisible, ou lecture du potentiomètre hors plage : message clair à l'écran, DEL RGB **rouge**, nouvel essai automatique ou retour à la saisie, sans planter |
 
 ---
 
@@ -71,7 +72,7 @@ flowchart LR
         POT["🔄 Potentiomètre<br/><i>Analog Rotation Sensor</i>"]
         BTN["🔘 Bouton-poussoir"]
         TERM["⌨️ Terminal<br/><i>numéro de l'arrêt</i>"]
-        STM["📡 Données STM<br/><i>via WiFi</i>"]
+        STM["📂 Données STM<br/><i>fichiers GTFS filtrés</i>"]
     end
 
     subgraph CPU["🧠 ARDUINO NANO ESP32"]
@@ -91,22 +92,24 @@ flowchart LR
         direction TB
         SCR["🖥️ Écran I2C<br/>arrêt, n° de bus, temps restant"]
         LED["💡 DEL blanche<br/>intensité graduelle"]
+        RGB["🚦 DEL RGB<br/>couleur selon le mode"]
     end
 
     POT -- "ADC (analogique)" --> FILT
     BTN -- "GPIO IN (numérique)" --> PRESS
     TERM -- "USB série" --> FSM
-    STM -- "HTTP" --> FSM
+    STM -- "lecture de fichier" --> FSM
 
     FSM -- "I2C" --> SCR
     CALC -- "PWM (analogique)" --> LED
+    FSM -- "GPIO OUT (numérique)" --> RGB
 
     classDef inp fill:#E3F2FD,stroke:#1565C0,color:#0D47A1
     classDef cpu fill:#FFF8E1,stroke:#F9A825,color:#5D4037
     classDef out fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
     class POT,BTN,TERM,STM inp
     class FILT,PRESS,FSM,CALC,TIME cpu
-    class SCR,LED out
+    class SCR,LED,RGB out
 ```
 
 ### Machine à états
@@ -123,10 +126,10 @@ stateDiagram-v2
     Suivi --> Saisie : 2 appuis rapides
 
     Saisie --> Erreur : arrêt invalide
-    Selection --> Erreur : WiFi / STM indisponible
-    Suivi --> Erreur : WiFi / STM indisponible
+    Selection --> Erreur : données STM illisibles
+    Suivi --> Erreur : données STM illisibles
     Erreur --> Saisie : arrêt à corriger
-    Erreur --> Suivi : connexion rétablie
+    Erreur --> Suivi : données relues
 
     Saisie : 📝 Saisie de l'arrêt
     Saisie : numéro entré dans le terminal
@@ -135,7 +138,7 @@ stateDiagram-v2
     Suivi : ⏱️ Suivi
     Suivi : temps restant + DEL PWM
     Erreur : ⚠️ Erreur
-    Erreur : message à l'écran, nouvel essai
+    Erreur : message à l'écran, DEL rouge, nouvel essai
 ```
 
 ### Intensité de la DEL selon le temps restant
@@ -160,6 +163,7 @@ stateDiagram-v2
 | 📈 **Entrée analogique** | 1× Analog Rotation Sensor (potentiomètre) | Entrée ADC : choix du bus | Armoire (21 dispo.) |
 | 🔘 **Entrée numérique** | 1× Push Button | Entrée numérique : confirmer / retour | Armoire / A2 (22+ dispo.) |
 | 💡 **Sortie analogique** | 1× White LED Module | Sortie PWM : intensité variable | Armoire (23 dispo.) |
+| 🚦 **Sortie numérique** | 1× DEL RGB + 1× résistance 220 Ω | Sortie numérique marche/arrêt : couleur selon le mode | — |
 | 📦 **Maquette** | Boîtier (table de chevet / mural), fils Dupont | Structure physique, écran visible en façade | Local A2 + matériaux |
 
 ---
@@ -175,6 +179,10 @@ stateDiagram-v2
 | 🔄 Potentiomètre | Entrée analogique (ADC) | `A0` | `GPIO1` | `ADC(Pin(1))`, `ATTN_11DB` (0–3,3 V) |
 | 🔘 Bouton-poussoir | Entrée numérique | `D2` | `GPIO5` | `Pin(5, Pin.IN, Pin.PULL_UP)` |
 | 💡 DEL blanche | Sortie analogique (PWM) | `D5` | `GPIO8` | `PWM(Pin(8), freq=1000)` |
+| 🚦 DEL RGB — rouge | Sortie numérique | `D3` | `GPIO6` | `Pin(6, Pin.OUT)` |
+| 🚦 DEL RGB — vert | Sortie numérique | `D4` | `GPIO7` | `Pin(7, Pin.OUT)` |
+| 🚦 DEL RGB — bleu | Sortie numérique | `D6` | `GPIO9` | `Pin(9, Pin.OUT)` |
+| 🚦 DEL RGB — commune | Masse, via résistance 220 Ω | `GND` | — | — |
 
 ---
 
@@ -191,10 +199,11 @@ stateDiagram-v2
 **Dépôt GitHub, données STM, affichage et machine à états**
 
 - Création et configuration du dépôt (`README.md`, dossiers `src/` et `docs/`)
-- Connexion WiFi et récupération des passages de la STM
+- Filtrage des données GTFS de la STM et lecture des horaires sur l'ESP32
 - Saisie et validation du numéro d'arrêt dans le terminal
+- **DEL RGB** (sortie numérique) : couleur selon le mode
 - Intégration de l'**écran I2C** et des écrans (saisie, sélection, suivi, erreur)
-- Machine à états et gestion des erreurs (WiFi, arrêt invalide)
+- Machine à états et gestion des erreurs (fichier de données absent, arrêt invalide)
 
 </td>
 <td valign="top">
@@ -221,3 +230,37 @@ stateDiagram-v2
 | **Outils utilisés** | Claude, Gemini |
 | **Usages** | Structurer le projet et les livrables, générer des tests, améliorer la qualité du code, mise en forme du README et des diagrammes |
 | **Supervision** | Tout code ou élément suggéré par l'IA est vérifié, compris et validé par les membres de l'équipe |
+
+---
+
+## 7. 📂 Données de la STM et tests du livrable 2
+
+### Source des données
+
+- **Horaires planifiés et trajets des bus et du métro (GTFS)** — Société de transport de Montréal, via [Données Québec](https://donneesquebec.ca/recherche/dataset/vmtl-stm-horaires-planifies-et-trajets-des-bus-et-du-metro)
+- Licence : Creative Commons Attribution 4.0 (CC BY 4.0) — données © Société de transport de Montréal
+
+### Préparation des données
+
+Les fichiers GTFS complets sont trop gros pour l'ESP32. Ils ne sont pas dans le dépôt (exclus par `.gitignore`).
+
+1. Télécharger le ZIP GTFS de la STM et le décompresser dans `data/gtfs/`
+2. Choisir les arrêts dans `ARRETS_VOULUS` (en haut de `outils/filtrer_gtfs.py`)
+3. Lancer `python outils/filtrer_gtfs.py` depuis la racine du projet
+4. Les petits fichiers `arrets.txt` et `horaires.txt` sont créés dans `data/filtre/`
+
+Arrêts retenus :
+
+| Code | Arrêt | Direction | Lignes |
+| :---: | :--- | :--- | :--- |
+| `51464` | Maurice-Duplessis / Marie-Victorin (Cégep Marie-Victorin) | Est | 43, 49 |
+| `54151` | Perras / Rodolphe-Forget | Ouest | 43 |
+| `60304` | Perras / Rodolphe-Forget | Ouest | 49 |
+
+### Fichiers de test
+
+| Fichier | Ce qu'il teste |
+| :--- | :--- |
+| `src/test_io.py` | Potentiomètre (ADC), bouton (appui simple / double), DEL blanche (PWM), scan I2C |
+| `src/test_rgb.py` | DEL RGB (sortie numérique) : rouge, vert, bleu, éteinte |
+| `src/test_arrets.py` | Saisie et validation du numéro d'arrêt (fichier `arrets.txt` à copier à la racine de l'ESP32) |
