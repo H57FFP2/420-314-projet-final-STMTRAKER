@@ -4,7 +4,7 @@
 
 **Livrable 1 — Choix de projet et plan de projet**
 
-![Cours](https://cegepmv.github.io/420-314/?style=for-the-badge)
+![Cours](https://img.shields.io/badge/Cours-420--314-0072CE?style=for-the-badge)
 ![Plateforme](https://img.shields.io/badge/Arduino-Nano%20ESP32-00979D?style=for-the-badge&logo=arduino&logoColor=white)
 ![Langage](https://img.shields.io/badge/MicroPython-2B2728?style=for-the-badge&logo=micropython&logoColor=white)
 ![Session](https://img.shields.io/badge/Automne-2026-F2A900?style=for-the-badge)
