@@ -6,7 +6,7 @@ import csv
 import os
 from datetime import date
 
-ARRETS_VOULUS = ["52384", "51089"]  # numéros écrits sur le poteau de l'arrêt
+ARRETS_VOULUS = ["51464", "54151", "60304"]  # numéros écrits sur le poteau de l'arrêt
 GTFS = "data/gtfs/"
 SORTIE = "data/filtre/"
 
