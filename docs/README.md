@@ -54,7 +54,7 @@ Le boîtier contient les horaires de la **STM** (données ouvertes GTFS, filtré
 
 | Mode | Description |
 | :--- | :--- |
-| 📝 **Saisie de l'arrêt** | Attend le numéro de l'arrêt dans le terminal. L'écran affiche *« Entrez l'arrêt »* |
+| 📝 **Saisie de l'arrêt** | Attend le numéro de l'arrêt dans le terminal. L'écran affiche *« Entrez l'arrêt »*. DEL RGB **éteinte** |
 | 🔄 **Sélection du bus** | Le potentiomètre fait défiler les lignes de l'arrêt. DEL blanche éteinte, DEL RGB **orange** |
 | ⏱️ **Suivi** | Affiche le temps restant, mis à jour régulièrement (non bloquant, `ticks_ms()`). DEL blanche en PWM selon le temps restant, DEL RGB **bleue** |
 | ⚠️ **Erreur** | Arrêt invalide, fichier d'horaires absent ou illisible, ou lecture du potentiomètre hors plage : message clair à l'écran, DEL RGB **rouge**, nouvel essai automatique ou retour à la saisie, sans planter |
