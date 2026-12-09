@@ -14,6 +14,10 @@ BROCHE_SCL = 12           # A5 : écran
 BROCHE_POT = 1            # A0 : potentiomètre
 BROCHE_BOUTON = 5         # D2 : bouton
 BOUTON_APPUYE = 0         # valeur lue quand le bouton est enfoncé (mettre 1 si c'est l'inverse)
+BROCHE_ROUGE = 6          # D3 : module RGB, R
+BROCHE_VERT = 7           # D4 : module RGB, G
+BROCHE_BLEU = 9           # D6 : module RGB, B
+ANODE_COMMUNE = False     # mettre True si la DEL RGB s'allume à l'envers
 DELAI_DOUBLE_CLIC = 400   # ms : 2 clics plus rapprochés que ça = double clic
 DELAI_ANTI_REBOND = 30    # ms : on ignore les rebonds du bouton pendant ce temps
 LARGEUR = 128
@@ -200,6 +204,42 @@ def afficher_suivi(code, ligne):
         print(" | ".join(lignes))
 
 
+# ---------- DEL RGB ----------
+# Couleur de la DEL selon le mode : (rouge, vert, bleu), 1 = allumé, 0 = éteint
+COULEURS_MODE = {
+    "choix_arret": (0, 0, 0),     # éteinte
+    "choix_bus": (0, 0, 1),       # bleu
+    "suivi": (0, 1, 0),           # vert
+}
+ROUGE = (1, 0, 0)                 # erreur
+
+
+def allumer_rgb(couleur):
+    """Allume la DEL RGB. couleur = (rouge, vert, bleu), ex. (0, 1, 0) = vert."""
+    rouge, vert, bleu = couleur
+    if ANODE_COMMUNE:             # anode commune : 0 = allumé, donc on inverse
+        rouge, vert, bleu = 1 - rouge, 1 - vert, 1 - bleu
+    del_rouge.value(rouge)
+    del_verte.value(vert)
+    del_bleue.value(bleu)
+
+
+def changer_mode(nouveau_mode):
+    """Change de mode et met la DEL RGB de la bonne couleur."""
+    global mode
+    mode = nouveau_mode
+    allumer_rgb(COULEURS_MODE[mode])
+
+
+def erreur_fatale(ligne1, ligne2="", ligne3="", ligne4=""):
+    """Erreur qui empêche le programme de continuer : message + DEL rouge."""
+    afficher(ligne1, ligne2, ligne3, ligne4)
+    print("[ERREUR]", ligne1, ligne2, ligne3, ligne4)
+    allumer_rgb(ROUGE)
+    while True:                   # on reste là, sans planter
+        time.sleep(1)
+
+
 # ---------- Potentiomètre ----------
 def lire_potentiometre():
     """Retourne la position du potentiomètre, de 0 à 4095 (moyenne de plusieurs lectures)."""
@@ -257,6 +297,10 @@ def lire_clics():
 
 
 # ---------- Programme principal ----------
+del_rouge = Pin(BROCHE_ROUGE, Pin.OUT)
+del_verte = Pin(BROCHE_VERT, Pin.OUT)
+del_bleue = Pin(BROCHE_BLEU, Pin.OUT)
+allumer_rgb((0, 0, 0))
 potentiometre = ADC(Pin(BROCHE_POT))
 potentiometre.atten(ADC.ATTN_11DB)          # pour lire de 0 à 3,3 V
 bouton = Pin(BROCHE_BOUTON, Pin.IN, Pin.PULL_UP)
@@ -278,8 +322,7 @@ except OSError:               # le fichier est pas sur l'ESP32
     arrets = []
 
 if len(arrets) == 0:
-    afficher("ERREUR", "arrets.txt", "absent ou vide")
-    raise SystemExit
+    erreur_fatale("ERREUR", "arrets.txt", "absent ou vide")
 
 try:
     horaires = lire_horaires()
@@ -287,8 +330,7 @@ except OSError:
     horaires = {}
 
 if len(horaires) == 0:
-    afficher("ERREUR", "horaires.txt", "absent ou vide")
-    raise SystemExit
+    erreur_fatale("ERREUR", "horaires.txt", "absent ou vide")
 
 afficher("STM Tracker", "Connexion WiFi..")
 heure_ok = regler_heure()
@@ -296,9 +338,11 @@ if heure_ok:
     jour, maintenant = heure_montreal()
     print("[OK] Heure à Montréal :", texte_heure(maintenant))
     afficher("STM Tracker", "Heure: " + texte_heure(maintenant))
+    time.sleep(2)
 else:
     afficher("STM Tracker", "ERREUR WiFi", "Heure inconnue")
-time.sleep(2)
+    allumer_rgb(ROUGE)
+    time.sleep(3)                 # on continue quand même : le choix d'arrêt marche sans l'heure
 dernier_suivi = None
 
 print("Arrêts disponibles :")
@@ -311,7 +355,7 @@ for code, nom, lignes_bus in arrets:
 #                   double clic = retour au choix de l'arrêt
 #   "suivi"       : temps avant le prochain bus, clic simple = retour au choix du bus,
 #                   double clic = retour au choix de l'arrêt
-mode = "choix_arret"
+changer_mode("choix_arret")
 index_arret = zone_potentiometre(len(arrets))
 afficher_arret(index_arret)
 
@@ -332,7 +376,7 @@ while True:
             code_choisi, nom, lignes_bus = arrets[index_arret]
             liste_bus = lignes_bus.split(",")       # "43,49,380" -> ["43", "49", "380"]
             print("[OK] Arrêt choisi :", code_choisi, "-", nom)
-            mode = "choix_bus"
+            changer_mode("choix_bus")
             index_bus = zone_potentiometre(len(liste_bus))
             afficher_bus(code_choisi, liste_bus, index_bus)
 
@@ -345,13 +389,15 @@ while True:
         if clics == 1:              # clic simple : on choisit le bus affiché
             ligne_choisie = liste_bus[index_bus]
             print("[OK] Bus choisi :", ligne_choisie)
-            mode = "suivi"
+            changer_mode("suivi")
+            if not heure_ok:
+                allumer_rgb(ROUGE)  # erreur : heure inconnue
             dernier_suivi = None    # pour forcer le 1er affichage
             afficher_suivi(code_choisi, ligne_choisie)
             dernier_calcul = time.ticks_ms()
         elif clics == 2:            # double clic : retour au choix de l'arrêt
             print("[RETOUR] Choix de l'arrêt")
-            mode = "choix_arret"
+            changer_mode("choix_arret")
             index_arret = zone_potentiometre(len(arrets))
             afficher_arret(index_arret)
 
@@ -362,12 +408,12 @@ while True:
 
         if clics == 1:              # clic simple : retour au choix du bus
             print("[RETOUR] Choix du bus")
-            mode = "choix_bus"
+            changer_mode("choix_bus")
             index_bus = zone_potentiometre(len(liste_bus))
             afficher_bus(code_choisi, liste_bus, index_bus)
         elif clics == 2:            # double clic : retour au choix de l'arrêt
             print("[RETOUR] Choix de l'arrêt")
-            mode = "choix_arret"
+            changer_mode("choix_arret")
             index_arret = zone_potentiometre(len(arrets))
             afficher_arret(index_arret)
 
