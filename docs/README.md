@@ -48,15 +48,15 @@ Le boîtier contient les horaires de la **STM** (données ouvertes GTFS, filtré
 | **3** | Il **appuie une fois** sur le bouton | Confirme le bus choisi et affiche le **temps avant le prochain passage** |
 | **4** | — | La **DEL blanche s'intensifie** à mesure que le bus approche : plus le temps restant est court, plus la lumière est forte |
 | **5** | Il **appuie une fois** sur le bouton | Retour à l'étape 2 pour choisir un autre bus du même arrêt |
-| **6** | Il **appuie deux fois rapidement** | Retour au tout début (étape 1) pour changer d'arrêt |
+| **6** | Il **appuie deux fois rapidement** | Peu importe le mode actuel, retour au tout début (étape 1) pour changer d'arrêt |
 
 ### Modes de fonctionnement
 
 | Mode | Description |
 | :--- | :--- |
 | 📝 **Saisie de l'arrêt** | Attend le numéro de l'arrêt dans le terminal. L'écran affiche *« Entrez l'arrêt »* |
-| 🔄 **Sélection du bus** | Le potentiomètre fait défiler les lignes de l'arrêt. DEL blanche éteinte, DEL RGB **bleue** |
-| ⏱️ **Suivi** | Affiche le temps restant, mis à jour régulièrement (non bloquant, `ticks_ms()`). DEL blanche en PWM selon le temps restant, DEL RGB **verte** |
+| 🔄 **Sélection du bus** | Le potentiomètre fait défiler les lignes de l'arrêt. DEL blanche éteinte, DEL RGB **orange** |
+| ⏱️ **Suivi** | Affiche le temps restant, mis à jour régulièrement (non bloquant, `ticks_ms()`). DEL blanche en PWM selon le temps restant, DEL RGB **bleue** |
 | ⚠️ **Erreur** | Arrêt invalide, fichier d'horaires absent ou illisible, ou lecture du potentiomètre hors plage : message clair à l'écran, DEL RGB **rouge**, nouvel essai automatique ou retour à la saisie, sans planter |
 
 ---
@@ -148,7 +148,7 @@ stateDiagram-v2
 | 15 min et plus | 0 % (éteinte) |
 | 10 min | ≈ 33 % |
 | 5 min | ≈ 67 % |
-| 1 min ou moins | 100 % |
+| 1 min ou moins | 100 %, clignote |
 
 > Seuils préliminaires, à ajuster lors des tests. Entre 15 min et 1 min, l'intensité varie de façon linéaire.
 
